@@ -1085,12 +1085,22 @@ function showLogin(mode){
   else if(mode==='semacesso'){err.hidden=false;err.textContent='Este e-mail não tem acesso ao sistema. Peça ao administrador para liberar.'}
   else if(mode==='cdn'){err.hidden=false;err.textContent='Não consegui carregar a biblioteca do Supabase. Verifique a internet e recarregue a página.';$('lgo').disabled=true}
 }
+function loginMsg(er){
+  var m=((er&&er.message)||'')+' '+((er&&er.code)||''), st=er&&er.status;
+  var base;
+  if(/email_not_confirmed|not confirmed/i.test(m))base='Este e-mail ainda não foi confirmado no Supabase. Em Authentication > Users, apague o usuário e crie de novo marcando "Auto Confirm User".';
+  else if(/invalid api key|apikey|invalid_api_key|No API key/i.test(m)||st===401||st===403)base='O Supabase recusou a chave do configuracao.js. Confira se a chave foi copiada inteira (Publishable key / anon) e se a URL é a do projeto certo.';
+  else if(/fetch|network|Failed to|load failed/i.test(m)||st===0||st===undefined)base='Não consegui falar com o Supabase. Confira a URL do configuracao.js e a internet.';
+  else if(/over_request_rate_limit|rate limit|too many/i.test(m)||st===429)base='Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
+  else base='E-mail ou senha incorretos.';
+  return base+(base==='E-mail ou senha incorretos.'?'':' (detalhe: '+((er&&er.message)||'sem detalhe')+')');
+}
 $('lform').addEventListener('submit',async function(e){
   e.preventDefault();
   var btn=$('lgo'),err=$('lerr'); err.hidden=true; btn.disabled=true; btn.textContent='Entrando…';
   try{
     var r=await SB.auth.signInWithPassword({email:$('lemail').value.trim(),password:$('lpass').value});
-    if(r.error){err.hidden=false;err.textContent='E-mail ou senha incorretos.';}
+    if(r.error){err.hidden=false;err.textContent=loginMsg(r.error);}
     else{await startApp()}
   }catch(ex){err.hidden=false;err.textContent='Não consegui entrar agora. Tente de novo.'}
   btn.disabled=false; btn.textContent='Entrar';
